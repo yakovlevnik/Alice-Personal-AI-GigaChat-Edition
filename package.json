@@ -1,0 +1,16 @@
+{
+  "name": "alice-personal-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Yandex Alice webhook with GigaChat, Tavily web search and compact cross-session memory",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "gigachat": "0.0.21"
+  }
+}
