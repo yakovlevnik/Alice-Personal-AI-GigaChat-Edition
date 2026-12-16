@@ -288,18 +288,71 @@ async function askGigaChat(text, history, searchContext, memory, timeoutMs) {
     const answer = result?.choices?.[0]?.message?.content;
     if (typeof answer !== "string" || !answer.trim()) throw new Error("GIGACHAT_EMPTY_RESPONSE");
     return answer.trim();
-  } catch (error) {
-    const status = Number(error?.response?.status || error?.status || error?.statusCode);
-    if (status === 401 || status === 403) throw new Error("GIGACHAT_KEY_REJECTED");
-    if (status === 429) throw new Error("GIGACHAT_QUOTA");
+    } catch (error) {
+    const status = Number(
+      error?.response?.status ||
+      error?.status ||
+      error?.statusCode
+    );
+
+    const responseData =
+      error?.response?.data ??
+      error?.response?.body ??
+      error?.body ??
+      {};
+
+    let details = responseData;
+
+    if (typeof details === "string") {
+      try {
+        details = JSON.parse(details);
+      } catch {
+        details = {};
+      }
+    }
+
+    const providerCode =
+      details?.code ??
+      details?.error ??
+      details?.error_code ??
+      null;
+
+    const providerMessage =
+      details?.message ??
+      details?.error_description ??
+      details?.detail ??
+      error?.message ??
+      "unknown";
+
+    const requestUrl =
+      error?.config?.url ??
+      error?.response?.config?.url ??
+      null;
+
+    console.error("GIGACHAT_DIAGNOSTIC", JSON.stringify({
+      status: Number.isFinite(status) ? status : null,
+      providerCode: providerCode === null ? null : String(providerCode),
+      providerMessage: String(providerMessage).slice(0, 240),
+      requestUrl: requestUrl ? String(requestUrl).slice(0, 180) : null,
+      errorCode: error?.code || null
+    }));
+
+    if (status === 401 || status === 403) {
+      throw new Error("GIGACHAT_KEY_REJECTED");
+    }
+
+    if (status === 429) {
+      throw new Error("GIGACHAT_QUOTA");
+    }
+
     if (String(error?.message || "").toLowerCase().includes("certificate")) {
       throw new Error("GIGACHAT_TLS_FAILED");
     }
+
     throw error;
   } finally {
     clearTimeout(timeoutHandle);
   }
-}
 
 function errorForUser(error) {
   switch (error?.message) {
